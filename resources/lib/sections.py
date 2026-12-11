@@ -161,16 +161,30 @@ def _by_room(store, key, kind, title, entity_ids, label):
         else:
             without.append(entity_id)
 
+    def name(entity_id):
+        return row_name(store, kind, key, entity_id)
+
     groups = []
     for heading, area_id in room_headings(store):
         members = by_area.get(area_id)
         if members:
-            groups.append(Group(heading, _sorted(store, members)))
+            groups.append(Group(heading, _sorted(store, members, name)))
     if without:
-        groups.append(Group(label("no_room"), _sorted(store, without)))
+        groups.append(Group(label("no_room"), _sorted(store, without, name)))
 
     ordered = [entity_id for group in groups for entity_id in group.entity_ids]
     return Section(key, kind, title, ordered, groups=groups)
+
+
+def row_name(store, kind, key, entity_id):
+    """What a row is called. Under a device heading the device is already
+    named; everywhere else the row carries the composed name, the way Home
+    Assistant shows it."""
+    if kind == AREA:
+        return store.name_of(entity_id)
+    if key == "maintenance":
+        return store.maintenance_name_of(entity_id)
+    return store.display_name_of(entity_id)
 
 
 def room_headings(store):
@@ -483,18 +497,22 @@ def _device_groups(store, entity_ids, label):
     return groups
 
 
-def _sorted(store, entity_ids):
-    """What can be acted on first, then by kind, then by name.
+def _sorted(store, entity_ids, name=None):
+    """What can be acted on first, then by kind, then by the name the row
+    shows.
 
     A device brings a dozen entities of half a dozen kinds. The ones there is
     something to do with come first - they are drawn as buttons and are what
     anyone came for - and within each half the kinds stand as blocks, so a
     device's switches are together and its sensors are together.
     """
+    name = name or store.name_of
+
     def order(entity_id):
         return (actions.default_action(store, entity_id) is None,
                 entity_id.split(".")[0],
-                store.name_of(entity_id).lower())
+                name(entity_id).lower(),
+                entity_id)
 
     return sorted(set(entity_ids), key=order)
 

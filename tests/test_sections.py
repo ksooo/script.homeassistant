@@ -208,6 +208,17 @@ class Summaries(unittest.TestCase):
         self.assertEqual([s.key for s in sections.build(store, translate=support.untranslated)
                           if s.kind == sections.SUMMARY], [])
 
+    def test_a_summary_sorts_by_the_name_its_rows_show(self):
+        # The registry names would put them the other way round.
+        lights = self.summary(
+            "light",
+            extra_entities=[support.entity("light.b", "Zulu", area_id="kueche"),
+                            support.entity("light.a", "Alpha", area_id="kueche")],
+            extra_states=[support.state("light.b", "on", friendly_name="Kanal 1"),
+                          support.state("light.a", "on", friendly_name="Kanal 2")])
+        kitchen = next(g for g in lights.groups if "Küche" in g.title)
+        self.assertEqual(kitchen.entity_ids, ["light.b", "light.a"])
+
     def test_a_summary_with_nothing_to_show_is_left_out(self):
         store = house(home={"shortcuts": [{"type": "summary", "key": "weather"},
                                           {"type": "summary", "key": "energy"}]})
