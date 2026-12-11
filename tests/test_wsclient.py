@@ -18,7 +18,11 @@ class FakeSocket:
         self.incoming = incoming
         self.sent = b""
 
+    # At most this much per call, as a real socket hands out what has arrived.
+    most = None
+
     def recv(self, size):
+        size = min(size, self.most or size)
         chunk, self.incoming = self.incoming[:size], self.incoming[size:]
         return chunk
 
@@ -56,6 +60,14 @@ class Reading(unittest.TestCase):
         websocket = socket_with(server_frame(0x1, b"Ho", fin=False),
                                 server_frame(0x0, b"me", fin=True))
         self.assertEqual(websocket.recv(), "Home")
+
+    def test_a_frame_longer_than_one_read_comes_back_whole(self):
+        text = "Küche " * 50000
+        websocket = socket_with(server_frame(0x1, text.encode("utf-8")),
+                                server_frame(0x1, b"weiter"))
+        websocket._sock.most = 1000
+        self.assertEqual(websocket.recv(), text)
+        self.assertEqual(websocket.recv(), "weiter")
 
     def test_the_long_length_forms_are_understood(self):
         for size in (125, 126, 70000):

@@ -26,6 +26,8 @@ _OP_PING = 0x9
 _OP_PONG = 0xA
 
 _MAX_PAYLOAD = 64 * 1024 * 1024
+# A registry arrives as one frame of several megabytes.
+_RECV_SIZE = 65536
 
 
 def _handshakes(secure):
@@ -155,7 +157,7 @@ class WebSocket:
 
     def recv(self):
         """Return the next text message, transparently handling control frames."""
-        message = b""
+        parts, size = [], 0
         message_op = None
         while True:
             fin, opcode, payload = self._read_frame()
@@ -184,14 +186,15 @@ class WebSocket:
                     raise WebSocketError("interleaved message frames")
                 message_op = opcode
 
-            message += payload
-            if len(message) > _MAX_PAYLOAD:
+            parts.append(payload)
+            size += len(payload)
+            if size > _MAX_PAYLOAD:
                 raise WebSocketError("message too large")
             if fin:
                 if message_op == _OP_BINARY:
-                    message, message_op = b"", None
+                    parts, size, message_op = [], 0, None
                     continue
-                return message.decode("utf-8")
+                return b"".join(parts).decode("utf-8")
 
     def recv_json(self):
         return json.loads(self.recv())
@@ -260,7 +263,7 @@ class WebSocket:
         if sock is None:
             raise WebSocketClosed()
         try:
-            chunk = sock.recv(8192)
+            chunk = sock.recv(_RECV_SIZE)
         except socket.timeout:
             raise WebSocketTimeout()
         except ssl.SSLWantReadError:
@@ -272,8 +275,15 @@ class WebSocket:
         return chunk
 
     def _read_exact(self, count):
-        while len(self._buf) < count:
-            self._buf += self._read_some()
+        if len(self._buf) < count:
+            # Gathered and joined once: added to piece by piece, a registry
+            # of several megabytes would be copied over with every piece.
+            pieces, have = [self._buf], len(self._buf)
+            while have < count:
+                piece = self._read_some()
+                pieces.append(piece)
+                have += len(piece)
+            self._buf = b"".join(pieces)
         data, self._buf = self._buf[:count], self._buf[count:]
         return data
 
