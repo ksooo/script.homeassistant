@@ -149,7 +149,8 @@ def attribute_value(store, entity_id, attribute, value, tr, timestamp):
 
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         scale = _SCALED.get((domain, attribute))
-        number = formatting.number_text(scale(value) if scale else value)
+        number = formatting.localised(
+            store, formatting.number_text(scale(value) if scale else value))
         unit = _unit(store, entity_id, attribute)
         if not unit:
             return number

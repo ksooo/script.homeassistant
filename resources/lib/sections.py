@@ -10,7 +10,7 @@ are read live; only the rules deciding which entity belongs to which summary
 live here, because Home Assistant does not expose them.
 """
 
-from . import actions
+from . import actions, formatting
 
 FAVOURITES = "favourites"
 SUMMARY = "summary"
@@ -268,7 +268,8 @@ def _temperature_range(store):
             continue
     if not values:
         return ""
-    low, high = ("%.1f" % min(values), "%.1f" % max(values))
+    low, high = (formatting.localised(store, "%.1f" % value)
+                 for value in (min(values), max(values)))
     return "%s°" % low if low == high else "%s - %s°" % (low, high)
 
 

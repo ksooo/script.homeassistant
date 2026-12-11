@@ -115,9 +115,10 @@ def state_text(store, entity_id, translate=None):
         target = attributes.get("temperature")
         unit = store.unit_of_temperature
         if current is not None and target is not None:
-            return "%s  %s -> %s %s" % (text, _number(current), _number(target), unit)
+            return "%s  %s -> %s %s" % (text, localised(store, _number(current)),
+                                        localised(store, _number(target)), unit)
         if current is not None:
-            return "%s  %s %s" % (text, _number(current), unit)
+            return "%s  %s %s" % (text, localised(store, _number(current)), unit)
         return text
 
     if domain == "media_player":
@@ -130,7 +131,7 @@ def state_text(store, entity_id, translate=None):
         temperature = attributes.get("temperature")
         if temperature is None:
             return word
-        return "%s  %s %s" % (word, _number(temperature),
+        return "%s  %s %s" % (word, localised(store, _number(temperature)),
                               attributes.get("temperature_unit", ""))
 
     if domain in ("sensor", "number", "input_number", "counter"):
@@ -141,6 +142,36 @@ def state_text(store, entity_id, translate=None):
         return word
 
     return word
+
+
+# The separators Home Assistant's number formats put between thousands and
+# before the decimals.
+_NUMBER_FORMATS = {
+    "comma_decimal": (",", "."),
+    "decimal_comma": (".", ","),
+    "space_comma": ("\u202f", ","),
+    "none": ("", "."),
+}
+
+
+def localised(store, text):
+    """A number written as plain digits, "1234.5", as the user has Home
+    Assistant write numbers: "1.234,5" with a decimal comma.
+
+    Where the profile leaves it to the language, German takes the comma and
+    everything else the point; the add-on speaks no other languages.
+    """
+    style = store.number_format
+    if style not in _NUMBER_FORMATS:
+        style = "decimal_comma" if store.language == "de" else "comma_decimal"
+    group, decimal = _NUMBER_FORMATS[style]
+    sign = "-" if text.startswith("-") else ""
+    whole, _, fraction = text[len(sign):].partition(".")
+    if not whole.isdigit():
+        return text
+    if group and len(whole) > 3:
+        whole = "{:,}".format(int(whole)).replace(",", group)
+    return sign + whole + (decimal + fraction if fraction else "")
 
 
 def _state_number(store, entity_id, state):
@@ -157,9 +188,9 @@ def _state_number(store, entity_id, state):
         places = 0
     if places is None:
         if "e" in text.lower():
-            return _number(text)
+            return localised(store, _number(text))
         places = len(text.split(".", 1)[1]) if "." in text else 0
-    return "%.*f" % (places, number)
+    return localised(store, "%.*f" % (places, number))
 
 
 def _is_currency(store, entity_id, state):

@@ -79,6 +79,25 @@ class StateText(unittest.TestCase):
         self.assertEqual(self.text("sensor.a", "1.9", "monetary",
                                    unit_of_measurement="€/L"), "1.9 €/L")
 
+    def test_numbers_follow_the_users_number_format(self):
+        store = one("sensor.a", "1234.5", unit_of_measurement="W")
+        cases = (("decimal_comma", "1.234,5 W"), ("comma_decimal", "1,234.5 W"),
+                 ("space_comma", "1\u202f234,5 W"), ("none", "1234.5 W"))
+        for style, expected in cases:
+            store.number_format = style
+            self.assertEqual(formatting.state_text(store, "sensor.a", support.untranslated),
+                             expected)
+
+    def test_left_to_the_language_german_takes_the_comma(self):
+        store = one("sensor.a", "-0.5", unit_of_measurement="°C")
+        store.number_format = "language"
+        store.language = "de"
+        self.assertEqual(formatting.state_text(store, "sensor.a", support.untranslated),
+                         "-0,5 °C")
+        store.language = "en"
+        self.assertEqual(formatting.state_text(store, "sensor.a", support.untranslated),
+                         "-0.5 °C")
+
     def test_a_whole_number_in_whole_steps_has_none(self):
         self.assertEqual(self.text("number.a", "5.0", step=1), "5")
 

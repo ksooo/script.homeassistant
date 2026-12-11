@@ -16,6 +16,7 @@ quietly invalidate.
 | `frontend/get_icons`, category `entity` | the icons an integration declares per state |
 | `get_config` | temperature unit, version |
 | `camera/capabilities` | which ways Home Assistant streams a camera: HLS, WebRTC or both |
+| `frontend/get_user_data`, key `language` | how the user has numbers written: decimal comma or point, and the thousands separator |
 
 A renamed entity, a moved room, a reordered favourite or a changed energy
 configuration needs no code change.
@@ -68,6 +69,7 @@ This is the group that needs looking after.
 | The icon fallback chain: state pairs, device class table, domain table, and the battery ladder in ten percent steps | `resources/lib/icons.py` |
 | State colours, the active and unavailable state lists, the alarming device classes | `resources/lib/formatting.py` |
 | The decimals of a numeric state: the sensor's display precision from the registry options, two places for money in a currency, none for whole steps, else the state's own (`getNumberFormatOptions`, `getDefaultFormatOptions`) | `resources/lib/formatting.py` (`_state_number`), `resources/lib/model.py` (`display_precision`) |
+| The separators of the number formats, and which one "language" stands for: the comma for German, the point for everything else, where Home Assistant asks the browser's locale | `resources/lib/formatting.py` (`localised`) |
 | A lit lamp's own colour, from `rgb_color` and strengthened as the tile card's `_computeStateColor` does it | `resources/lib/formatting.py` (`_lamp_colour`) |
 | The colour picker: hue and saturation as Home Assistant's `ha-hs-color-picker` takes them, the colour modes it is offered for, and `hsv2rgb` at full value for the swatch | `resources/lib/actions.py`, `resources/lib/formatting.py` |
 | A favourite's swatch: `ha-favorite-color-button` and the conversions it uses, `temperature2rgb`, `rgbw2rgb` and `rgbww2rgb` | `resources/lib/formatting.py` (`favourite_swatch`), `resources/lib/kelvin.py` |

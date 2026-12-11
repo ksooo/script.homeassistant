@@ -80,6 +80,7 @@ class Store:
     def __init__(self, log=None, language="en"):
         self._log = log or (lambda message, level=0: None)
         self._language = language
+        self.language = language
         self._lock = threading.RLock()
         self._reload_timer = None
         # Entities that changed while a fetch was in flight, so the events that
@@ -97,6 +98,9 @@ class Store:
         self.config = {}
         self.icon_translations = {}
         self.translations = {}
+        # How the user has Home Assistant write numbers, from their profile:
+        # "decimal_comma", "comma_decimal" and so on, or "language".
+        self.number_format = ""
         # How Home Assistant can show each camera: "hls", "web_rtc" or both.
         self.camera_streams = {}
         # Cameras given a stream URL of their own, set by whoever plays them.
@@ -122,7 +126,7 @@ class Store:
             # Sent together and waited for once: over Nabu Casa every round
             # trip costs about a tenth of a second.
             (config, entities, devices, areas, floors, states, energy, icons,
-             entity_texts, component_texts) = client.command_many([
+             entity_texts, component_texts, profile) = client.command_many([
                  ("get_config", {}),
                  ("config/entity_registry/list", {}),
                  ("config/device_registry/list", {}),
@@ -138,6 +142,7 @@ class Store:
                   {"language": self._language, "category": "entity"}),
                  ("frontend/get_translations",
                   {"language": self._language, "category": "entity_component"}),
+                 ("frontend/get_user_data", {"key": "language"}),
              ])
             for answer in (config, entities, devices, areas, floors, states):
                 if isinstance(answer, Exception):
@@ -146,6 +151,8 @@ class Store:
             registries = _registries_from(entities, devices, areas, floors)
             states = {payload["entity_id"]: State(payload) for payload in states}
             energy = self._optional(energy, "energy preferences") or {}
+            number_format = ((self._optional(profile, "user profile") or {})
+                             .get("value") or {}).get("number_format") or ""
             icons = (self._optional(icons, "icon translations") or {}).get("resources", {})
             translations = self._kept_translations(
                 (("entity", entity_texts), ("entity_component", component_texts)))
@@ -160,6 +167,7 @@ class Store:
             self._apply_registries(registries)
             self.states = _settled(states, self.states, self._settling)
             self.energy = energy
+            self.number_format = number_format
             self.icon_translations = icons
             self.translations = translations
             self.camera_streams = camera_streams

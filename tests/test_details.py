@@ -70,7 +70,7 @@ class Values(unittest.TestCase):
     def test_numbers_get_the_units_and_scale_home_assistant_gives_them(self):
         store = light(brightness=204, color_temp_kelvin=2700, min_temp=7.5)
         self.assertEqual(value(store, "brightness"), "80 %")
-        self.assertEqual(value(store, "color_temp_kelvin"), "2700 K")
+        self.assertEqual(value(store, "color_temp_kelvin"), "2,700 K")
         self.assertEqual(value(store, "min_temp"), "7.5 °C")
 
     def test_an_option_list_is_worded_through_its_value_attribute(self):
