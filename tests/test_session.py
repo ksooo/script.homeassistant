@@ -84,6 +84,8 @@ class Answering(ha_client.HomeAssistant):
     def _send(self, message, subscription=None):
         message_id = len(self.sent) + 1
         self.sent.append(message)
+        if subscription is not None:
+            self._subscriptions[message_id] = subscription
         pending = ha_client._Pending()
         if message["type"] == "error":
             pending.error = ha_client.HomeAssistantError("refused")
@@ -104,6 +106,12 @@ class SeveralAtOnce(unittest.TestCase):
         self.assertIsInstance(results[1], ha_client.HomeAssistantError)
         self.assertEqual(results[2], 3)
         self.assertEqual(client._pending, {})
+
+    def test_a_refused_subscription_is_raised_and_dropped(self):
+        client = Answering()
+        with self.assertRaises(ha_client.HomeAssistantError):
+            client.subscribe_many([(print, "a", {"n": 1}), (print, "error", {"n": 2})])
+        self.assertEqual(list(client._subscriptions), [1])
 
 
 if __name__ == "__main__":

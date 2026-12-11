@@ -119,25 +119,36 @@ class Store:
         with self._lock:
             self._settling = set()
         try:
-            config = client.command("get_config") or {}
-            registries = _registries(client)
-            states = {payload["entity_id"]: State(payload)
-                      for payload in client.command("get_states")}
-            try:
-                energy = client.command("energy/get_prefs") or {}
-            except Exception as error:
-                self._log("energy preferences unavailable: %s" % error, 2)
-                energy = {}
-
-            # Integrations ship their own entity icons; without these a Reolink
-            # floodlight would get the generic lamp instead of its spotlight.
-            try:
-                icons = (client.command(
-                    "frontend/get_icons", category="entity") or {}).get("resources", {})
-            except Exception as error:
-                self._log("icon translations unavailable: %s" % error, 2)
-                icons = {}
-            translations = self._fetch_translations(client)
+            # Sent together and waited for once: over Nabu Casa every round
+            # trip costs about a tenth of a second.
+            (config, entities, devices, areas, floors, states, energy, icons,
+             entity_texts, component_texts) = client.command_many([
+                 ("get_config", {}),
+                 ("config/entity_registry/list", {}),
+                 ("config/device_registry/list", {}),
+                 ("config/area_registry/list", {}),
+                 ("config/floor_registry/list", {}),
+                 ("get_states", {}),
+                 ("energy/get_prefs", {}),
+                 # Integrations ship their own entity icons; without these a
+                 # Reolink floodlight would get the generic lamp instead of
+                 # its spotlight.
+                 ("frontend/get_icons", {"category": "entity"}),
+                 ("frontend/get_translations",
+                  {"language": self._language, "category": "entity"}),
+                 ("frontend/get_translations",
+                  {"language": self._language, "category": "entity_component"}),
+             ])
+            for answer in (config, entities, devices, areas, floors, states):
+                if isinstance(answer, Exception):
+                    raise answer
+            config = config or {}
+            registries = _registries_from(entities, devices, areas, floors)
+            states = {payload["entity_id"]: State(payload) for payload in states}
+            energy = self._optional(energy, "energy preferences") or {}
+            icons = (self._optional(icons, "icon translations") or {}).get("resources", {})
+            translations = self._kept_translations(
+                (("entity", entity_texts), ("entity_component", component_texts)))
             camera_streams = self._fetch_camera_streams(client, states)
         except Exception:
             with self._lock:
@@ -175,7 +186,15 @@ class Store:
             streams[entity_id] = set((answer or {}).get("frontend_stream_types") or ())
         return streams
 
-    def _fetch_translations(self, client):
+    def _optional(self, answer, what):
+        """The answer, or None and a log line where it is an error: the
+        dashboard does without it."""
+        if isinstance(answer, Exception):
+            self._log("%s unavailable: %s" % (what, answer), 2)
+            return None
+        return answer
+
+    def _kept_translations(self, answers):
         """Home Assistant's wording for the values in an option list: a sound
         field, a preset, a select's options - and, for the details dialog,
         for attributes and device classes.
@@ -185,14 +204,9 @@ class Store:
         is worth no more than a log line.
         """
         translations = {}
-        for category in ("entity", "entity_component"):
-            try:
-                resources = (client.command(
-                    "frontend/get_translations", language=self._language,
-                    category=category) or {}).get("resources", {})
-            except Exception as error:
-                self._log("%s translations unavailable: %s" % (category, error), 2)
-                continue
+        for category, answer in answers:
+            resources = (self._optional(answer, "%s translations" % category)
+                         or {}).get("resources", {})
             translations.update({key: text for key, text in resources.items()
                                  if ".state." in key or _names_a_kind(key)})
         return translations
@@ -203,13 +217,13 @@ class Store:
 
     def subscribe(self, client):
         """Attach all subscriptions that keep the cache current."""
-        client.subscribe(self._on_state_changed,
-                         type_="subscribe_events", event_type="state_changed")
-        for event_type in _REGISTRY_EVENTS:
-            client.subscribe(self._make_registry_handler(client),
-                             type_="subscribe_events", event_type=event_type)
-        client.subscribe(self._on_system_data,
-                         type_="frontend/subscribe_system_data", key="home")
+        subscriptions = [(self._on_state_changed, "subscribe_events",
+                          {"event_type": "state_changed"})]
+        subscriptions += [(self._make_registry_handler(client), "subscribe_events",
+                           {"event_type": event_type}) for event_type in _REGISTRY_EVENTS]
+        subscriptions.append((self._on_system_data, "frontend/subscribe_system_data",
+                              {"key": "home"}))
+        client.subscribe_many(subscriptions)
 
     # -- subscription handlers -------------------------------------------
 
@@ -411,15 +425,20 @@ def _names_a_kind(key):
 
 def _registries(client):
     """The four registries, fetched but not yet installed."""
+    answers = client.command_many([("config/%s_registry/list" % name, {})
+                                   for name in ("entity", "device", "area", "floor")])
+    for answer in answers:
+        if isinstance(answer, Exception):
+            raise answer
+    return _registries_from(*answers)
+
+
+def _registries_from(entities, devices, areas, floors):
     return (
-        {entry["entity_id"]: Entity(entry)
-         for entry in client.command("config/entity_registry/list")},
-        {entry["id"]: entry
-         for entry in client.command("config/device_registry/list")},
-        {entry["area_id"]: entry
-         for entry in client.command("config/area_registry/list")},
-        {entry["floor_id"]: entry
-         for entry in client.command("config/floor_registry/list")},
+        {entry["entity_id"]: Entity(entry) for entry in entities},
+        {entry["id"]: entry for entry in devices},
+        {entry["area_id"]: entry for entry in areas},
+        {entry["floor_id"]: entry for entry in floors},
     )
 
 

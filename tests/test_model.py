@@ -179,13 +179,27 @@ class Names(unittest.TestCase):
         self.assertEqual(store.icon_translation("light.unknown", "on"), "")
 
 
+class FakeClient:
+    """Answers command_many through command, as the real client does: an
+    error in place of its result."""
+
+    def command_many(self, commands):
+        results = []
+        for type_, payload in commands:
+            try:
+                results.append(self.command(type_, **payload))
+            except Exception as error:
+                results.append(error)
+        return results
+
+
 class LoadingWhileEventsArrive(unittest.TestCase):
     """A refresh runs with the subscriptions live, so events land mid-fetch."""
 
     def test_a_state_that_changes_during_a_load_is_not_lost(self):
         store = model.Store()
 
-        class Client:
+        class Client(FakeClient):
             """Answers commands, and fires an event during get_states."""
 
             def command(self, type_, **payload):
@@ -207,7 +221,7 @@ class LoadingWhileEventsArrive(unittest.TestCase):
     def test_an_entity_removed_during_a_load_stays_gone(self):
         store = model.Store()
 
-        class Client:
+        class Client(FakeClient):
             def command(self, type_, **payload):
                 if type_ == "get_states":
                     store._on_state_changed(
@@ -226,30 +240,27 @@ class CameraStreams(unittest.TestCase):
     def load(self, capabilities):
         store = model.Store()
 
-        class Client:
+        class Client(FakeClient):
             def command(self, type_, **payload):
                 if type_ == "get_states":
                     return [{"entity_id": "camera.a", "state": "idle", "attributes": {}},
                             {"entity_id": "light.a", "state": "on", "attributes": {}}]
+                if type_ == "camera/capabilities":
+                    return capabilities(payload["entity_id"])
                 if type_.endswith("_registry/list"):
                     return []
                 return {}
 
             def command_many(self, commands):
-                # As the real client: an error stands in for its result.
-                results = []
-                for type_, payload in commands:
-                    self.asked.append(type_)
-                    try:
-                        results.append(capabilities(payload["entity_id"]))
-                    except Exception as error:
-                        results.append(error)
-                return results
+                self.batches.append([type_ for type_, _ in commands])
+                return super().command_many(commands)
 
         client = Client()
-        client.asked = []
+        client.batches = []
         store.load(client)
-        self.assertEqual(client.asked, ["camera/capabilities"])
+        # Everything in one go, then the cameras together.
+        self.assertEqual(len(client.batches), 2)
+        self.assertEqual(client.batches[1], ["camera/capabilities"])
         return store.camera_streams
 
     def test_each_camera_is_asked_how_it_streams(self):
@@ -265,7 +276,7 @@ class CameraStreams(unittest.TestCase):
 
 class RegistryReload(unittest.TestCase):
     class Gone:
-        def command(self, type_, **payload):
+        def command_many(self, commands):
             raise NotConnected("connection closed")
 
     def test_a_connection_that_went_away_is_no_error(self):

@@ -143,21 +143,41 @@ class HomeAssistant:
         """Send (type, payload) commands all at once and return their results
         in order, waiting once rather than a round trip each. A command that
         failed gives its error in place of a result."""
+        return [outcome for _, outcome in
+                self._many([(type_, payload, None) for type_, payload in commands])]
+
+    def subscribe_many(self, subscriptions):
+        """Subscribe (callback, type, payload) all at once and return the
+        subscription ids in order. The first refusal is raised once all have
+        answered; none of the refused subscriptions stays."""
+        outcomes = self._many([(type_, payload, callback)
+                               for callback, type_, payload in subscriptions])
+        refusals = [outcome for message_id, outcome in outcomes
+                    if isinstance(outcome, Exception)
+                    and self._subscriptions.pop(message_id, None) is not None]
+        if refusals:
+            raise refusals[0]
+        return [message_id for message_id, _ in outcomes]
+
+    def _many(self, messages):
+        """Send every (type, payload, callback) before waiting for any answer;
+        for each, its message id and its result or error."""
         message_ids = []
         try:
-            for type_, payload in commands:
+            for type_, payload, callback in messages:
                 message = dict(payload)
                 message["type"] = type_
-                message_ids.append(self._send(message))
+                message_ids.append(self._send(message, subscription=callback))
             deadline = time.monotonic() + _COMMAND_TIMEOUT
-            results = []
-            for message_id, (type_, _) in zip(message_ids, commands):
+            outcomes = []
+            for message_id, (type_, _, _) in zip(message_ids, messages):
                 pending = self._pending[message_id]
                 if not pending.event.wait(max(0.0, deadline - time.monotonic())):
-                    results.append(HomeAssistantError("timeout waiting for '%s'" % type_))
+                    outcome = HomeAssistantError("timeout waiting for '%s'" % type_)
                 else:
-                    results.append(pending.error or pending.result)
-            return results
+                    outcome = pending.error or pending.result
+                outcomes.append((message_id, outcome))
+            return outcomes
         finally:
             for message_id in message_ids:
                 self._pending.pop(message_id, None)
