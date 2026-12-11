@@ -385,7 +385,7 @@ def _room_climate_sensors(store):
 def _maintenance_entities(store):
     matches = []
     for entity_id, state in store.states.items():
-        if not store.is_visible(entity_id, include_diagnostic=True):
+        if not store.is_visible(entity_id, any_category=True):
             continue
         device_class = store.device_class_of(entity_id)
         allowed = _MAINTENANCE_CLASSES.get(state.domain)

@@ -175,6 +175,14 @@ class Summaries(unittest.TestCase):
         self.assertEqual(sorted(maintenance.entity_ids),
                          ["sensor.batterie", "sensor.batterie_2"])
 
+    def test_maintenance_takes_a_config_battery_too(self):
+        maintenance = self.summary(
+            "maintenance",
+            extra_entities=[support.entity("sensor.akku", "Akku", device_id="dev_lamp",
+                                           device_class="battery", category="config")],
+            extra_states=[support.state("sensor.akku", "80")])
+        self.assertIn("sensor.akku", maintenance.entity_ids)
+
     def test_maintenance_leaves_updates_out(self):
         maintenance = self.summary(
             "maintenance",

@@ -66,8 +66,8 @@ def main(argv):
     have = shipped()
     missing = {}
     for entity_id in store.states:
-        # Config entities are never shown; diagnostic ones are, under
-        # maintenance.
+        # Config entities are shown only under maintenance, as batteries and
+        # problem sensors, whose icons come from the add-on's own rules.
         if not store.is_visible(entity_id, include_diagnostic=True):
             continue
         entity = store.entities.get(entity_id)

@@ -392,11 +392,12 @@ class Store:
         entity = self.entities.get(entity_id)
         return entity.device_class if entity is not None else None
 
-    def is_visible(self, entity_id, include_diagnostic=False):
+    def is_visible(self, entity_id, include_diagnostic=False, any_category=False):
         """Whether Home Assistant would place this entity on a dashboard.
 
         Diagnostic entities are the ones carrying battery and problem state,
-        so the maintenance summary asks for them explicitly.
+        so the maintenance summary asks for them explicitly - and takes config
+        ones too, as Home Assistant's maintenance view filters on no category.
         """
         entity = self.entities.get(entity_id)
         if entity is None:
@@ -405,7 +406,7 @@ class Store:
             return entity_id in self.states
         if entity.hidden or entity.disabled:
             return False
-        if entity.entity_category in _HIDDEN_CATEGORIES:
+        if entity.entity_category in _HIDDEN_CATEGORIES and not any_category:
             if not (include_diagnostic and entity.entity_category == "diagnostic"):
                 return False
         return entity_id in self.states

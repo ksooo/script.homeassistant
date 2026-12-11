@@ -283,7 +283,8 @@ favourite's dialog each put on their Kodi base.
 `tools/missing_icons.py` names every icon an entity can show that
 `tools/icons.txt` lacks: the one it shows now, through the add-on's own icon
 rules, and those its integration declares for its other states. Config
-entities are left out, since nothing shows them.
+entities are left out: they are shown only under maintenance, as batteries
+and problem sensors, whose icons come from the add-on's own rules.
 
 ```
 python3 tools/missing_icons.py https://homeassistant.example.com <token>
