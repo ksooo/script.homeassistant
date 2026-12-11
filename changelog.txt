@@ -1,3 +1,7 @@
+v1.16.1
+- Fixed: closing a camera's live picture or the dashboard could bring up an error message
+- Entities of more integrations show their icons, among them the Aqara FP400, HP printers, the backup manager and statistics
+
 v1.16.0
 - Under the light, climate, security, media and maintenance summaries a line says how things stand, as in Home Assistant: how many lights are on, an unlocked lock, low batteries and problems, or that all is well
 - Maintenance lists problem sensors too, and batteries that cannot be reached, as in Home Assistant. Devices with an update waiting are no longer listed there, and a battery is named after its device
