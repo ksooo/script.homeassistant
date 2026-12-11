@@ -373,6 +373,18 @@ class Store:
             return "%s %s" % (device, name)
         return name
 
+    def display_precision(self, entity_id):
+        """The decimals a sensor is shown with, set by the user or suggested
+        by its integration; None where neither is."""
+        entity = self.entities.get(entity_id)
+        if entity is None or entity.domain != "sensor":
+            return None
+        options = entity.options.get("sensor") or {}
+        for key in ("display_precision", "suggested_display_precision"):
+            if options.get(key) is not None:
+                return int(options[key])
+        return None
+
     def device_class_of(self, entity_id):
         state = self.states.get(entity_id)
         if state is not None and state.device_class:

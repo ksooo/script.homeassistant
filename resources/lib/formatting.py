@@ -136,11 +136,47 @@ def state_text(store, entity_id, translate=None):
     if domain in ("sensor", "number", "input_number", "counter"):
         unit = attributes.get("unit_of_measurement")
         if _is_number(state.state):
-            value = _number(state.state)
-            return "%s %s" % (value, unit) if unit else str(value)
+            value = _state_number(store, entity_id, state)
+            return "%s %s" % (value, unit) if unit else value
         return word
 
     return word
+
+
+def _state_number(store, entity_id, state):
+    """A numeric state with the decimals Home Assistant shows it with, as
+    getNumberFormatOptions and getDefaultFormatOptions decide: the entity's
+    display precision, two for an amount of money, none for a whole number
+    that moves in whole steps, else as many as the state itself carries."""
+    text = state.state.strip()
+    number = float(text)
+    places = store.display_precision(entity_id)
+    if places is None and _is_currency(store, entity_id, state):
+        places = 2
+    if places is None and _is_whole(state.attributes.get("step")) and _is_whole(text):
+        places = 0
+    if places is None:
+        if "e" in text.lower():
+            return _number(text)
+        places = len(text.split(".", 1)[1]) if "." in text else 0
+    return "%.*f" % (places, number)
+
+
+def _is_currency(store, entity_id, state):
+    """Money in a currency of its own: Home Assistant writes it with two
+    places. A unit that is no currency code, such as €/L, is formatted as
+    any number."""
+    unit = state.attributes.get("unit_of_measurement") or ""
+    return (store.device_class_of(entity_id) == "monetary"
+            and len(unit) == 3 and unit.isalpha() and unit.isupper())
+
+
+def _is_whole(value):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return False
+    return number == int(number)
 
 
 def _word(store, entity_id, state):

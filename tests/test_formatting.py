@@ -51,11 +51,36 @@ class StateText(unittest.TestCase):
         self.assertEqual(self.text("light.a", "on", brightness=128), "On  50 %")
         self.assertEqual(self.text("light.a", "on"), "On")
 
-    def test_measurements_carry_their_unit(self):
+    def test_measurements_carry_their_unit_and_their_own_decimals(self):
         self.assertEqual(self.text("sensor.a", "21.50", unit_of_measurement="°C"),
-                         "21.5 °C")
-        self.assertEqual(self.text("sensor.a", "0.000000",
-                                   unit_of_measurement="m³/h"), "0 m³/h")
+                         "21.50 °C")
+        self.assertEqual(self.text("sensor.a", "4.9", unit_of_measurement="W"),
+                         "4.9 W")
+
+    def precise(self, value, **options):
+        entry = dict(support.entity("sensor.a"), options={"sensor": options})
+        store = support.build(entities=[entry],
+                              states=[support.state("sensor.a", value,
+                                                    unit_of_measurement="€/L")])
+        return formatting.state_text(store, "sensor.a", support.untranslated)
+
+    def test_a_display_precision_fixes_the_decimals(self):
+        self.assertEqual(self.precise("1.9", display_precision=2), "1.90 €/L")
+        self.assertEqual(self.precise("1.809", display_precision=2), "1.81 €/L")
+
+    def test_the_users_precision_wins_over_the_suggested_one(self):
+        self.assertEqual(self.precise("1.9", suggested_display_precision=3), "1.900 €/L")
+        self.assertEqual(self.precise("1.9", display_precision=1,
+                                      suggested_display_precision=3), "1.9 €/L")
+
+    def test_money_in_a_currency_has_two_places(self):
+        self.assertEqual(self.text("sensor.a", "12.5", "monetary",
+                                   unit_of_measurement="EUR"), "12.50 EUR")
+        self.assertEqual(self.text("sensor.a", "1.9", "monetary",
+                                   unit_of_measurement="€/L"), "1.9 €/L")
+
+    def test_a_whole_number_in_whole_steps_has_none(self):
+        self.assertEqual(self.text("number.a", "5.0", step=1), "5")
 
     def test_unavailable_is_the_addons_own_word(self):
         # Home Assistant has no state for it, so this one stays in strings.po.
