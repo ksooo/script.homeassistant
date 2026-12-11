@@ -299,7 +299,13 @@ class Store:
         if entity.area_id:
             return entity.area_id
         device = self.devices.get(entity.device_id) if entity.device_id else None
-        return device.get("area_id") if device else None
+        if device is None:
+            return None
+        # A child device without a room of its own is in its parent's, as
+        # getDeviceAreaId has it.
+        if not device.get("area_id") and device.get("parent_device_id"):
+            device = self.devices.get(device["parent_device_id"]) or device
+        return device.get("area_id")
 
     def floor_of(self, area_id):
         area = self.areas.get(area_id)

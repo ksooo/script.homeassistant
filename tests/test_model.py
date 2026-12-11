@@ -13,16 +13,30 @@ class Lookups(unittest.TestCase):
             entities=[support.entity("light.a", "Decke", device_id="dev_lamp"),
                       support.entity("sensor.b", "Wert", area_id="kueche",
                                      device_id="dev_lamp"),
-                      support.entity("sensor.c", "Frei")],
+                      support.entity("sensor.c", "Frei"),
+                      support.entity("switch.kanal", "Kanal 1", device_id="dev_kanal"),
+                      support.entity("switch.eigen", "Kanal 2", device_id="dev_eigen")],
             states=[support.state("light.a", "on"), support.state("sensor.b", "1"),
-                    support.state("sensor.c", "2")],
-            devices=support.DEVICES, areas=support.AREAS, floors=support.FLOORS)
+                    support.state("sensor.c", "2"), support.state("switch.kanal", "on"),
+                    support.state("switch.eigen", "on")],
+            devices=list(support.DEVICES) + [
+                {"id": "dev_kanal", "name": "Kanal 1", "area_id": None,
+                 "parent_device_id": "dev_lamp"},
+                {"id": "dev_eigen", "name": "Kanal 2", "area_id": "kueche",
+                 "parent_device_id": "dev_lamp"}],
+            areas=support.AREAS, floors=support.FLOORS)
 
     def test_a_room_comes_from_the_device_when_the_entity_names_none(self):
         self.assertEqual(self.store.area_of("light.a"), "vorraum")
 
     def test_the_entity_wins_over_its_device(self):
         self.assertEqual(self.store.area_of("sensor.b"), "kueche")
+
+    def test_a_child_device_without_a_room_is_in_its_parent_s(self):
+        self.assertEqual(self.store.area_of("switch.kanal"), "vorraum")
+
+    def test_a_child_device_s_own_room_wins(self):
+        self.assertEqual(self.store.area_of("switch.eigen"), "kueche")
 
     def test_an_entity_may_belong_nowhere(self):
         self.assertIsNone(self.store.area_of("sensor.c"))
