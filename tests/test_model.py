@@ -90,6 +90,16 @@ class DisplayNames(unittest.TestCase):
         self.assertEqual(store.display_name_of("sensor.a"), "Tür Geschirrspüler")
         self.assertEqual(store.name_of("sensor.a"), "Tür Geschirrspüler")
 
+    def test_an_empty_name_of_its_own_means_the_device_s(self):
+        # What the 2026.11 migration leaves where a name was just the device's.
+        entry = dict(support.entity("light.a", "EG: WZ: Stehlampe Couch",
+                                    device_id="dev_lamp"), name="")
+        store = support.build(
+            entities=[entry],
+            states=[support.state("light.a", "on", friendly_name="Deckenlampe")],
+            devices=support.DEVICES)
+        self.assertEqual(store.name_of("light.a"), "Deckenlampe")
+
     def test_without_a_state_name_the_short_one_stands_in(self):
         store = support.build(
             entities=[support.entity("sensor.a", "Wert")],

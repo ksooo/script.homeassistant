@@ -33,7 +33,10 @@ class Entity:
     def __init__(self, entry):
         self.entity_id = entry["entity_id"]
         self.domain = self.entity_id.split(".", 1)[0]
-        self.name = entry.get("name") or entry.get("original_name") or ""
+        # An empty name of its own is a name all the same: the entity goes by
+        # its device's, as entry.name ?? original_name has it in the frontend.
+        name = entry.get("name")
+        self.name = name if name is not None else entry.get("original_name") or ""
         self.area_id = entry.get("area_id")
         self.device_id = entry.get("device_id")
         self.device_class = entry.get("device_class") or entry.get("original_device_class")
