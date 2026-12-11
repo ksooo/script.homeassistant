@@ -194,8 +194,9 @@ entity is.
   rasterised to PNG at build time: every Material Design icon tagged Home
   Automation, Weather, Battery or Lock, plus everything the add-on's rules and
   the integrations name - 1303 in all and 862 KB together. An entity whose
-  icon is outside that set shows the plain circle; running
-  `tools/make_icons.py` after adding the name to `tools/icons.txt` fixes that.
+  icon is outside that set shows the plain circle; `tools/missing_icons.py`
+  names such icons, and running `tools/make_icons.py` after adding them to
+  `tools/icons.txt` fixes that.
 * **Only the last icon rule lives in the add-on.** An explicit `icon`
   attribute and the icons an integration declares both come from Home
   Assistant, over `frontend/get_icons`. Just the fallback by domain and device
@@ -212,6 +213,7 @@ to use the add-on. Each has one occasion to be run:
 
 | Run | After changing |
 |---|---|
+| `python3 tools/missing_icons.py <url> <token>` | Home Assistant, when an integration is added: it names the icons entities can show that the add-on does not ship yet |
 | `python3 tools/make_icons.py` and `python3 tools/make_icons.py --large` | `tools/icons.txt`, when an entity icon joins the shipped set; the second renders the 256 pixel icons for Kodi favourites |
 | `python3 tools/make_textures.py` | the colours or geometry in that script, when a skin texture should look different; it also cuts the logo for a favourite's icon out of `resources/icon.png` |
 
