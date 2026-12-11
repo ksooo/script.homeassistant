@@ -159,16 +159,20 @@ class Store:
 
         A camera that cannot be asked is left out of the answer.
         """
+        cameras = [entity_id for entity_id, state in states.items()
+                   if state.domain == "camera"]
+        try:
+            answers = client.command_many([("camera/capabilities", {"entity_id": entity_id})
+                                           for entity_id in cameras])
+        except Exception as error:
+            self._log("camera capabilities unavailable: %s" % error, 2)
+            return {}
         streams = {}
-        for entity_id, state in states.items():
-            if state.domain != "camera":
+        for entity_id, answer in zip(cameras, answers):
+            if isinstance(answer, Exception):
+                self._log("camera capabilities unavailable for %s: %s" % (entity_id, answer), 2)
                 continue
-            try:
-                answer = client.command("camera/capabilities", entity_id=entity_id) or {}
-            except Exception as error:
-                self._log("camera capabilities unavailable for %s: %s" % (entity_id, error), 2)
-                continue
-            streams[entity_id] = set(answer.get("frontend_stream_types") or ())
+            streams[entity_id] = set((answer or {}).get("frontend_stream_types") or ())
         return streams
 
     def _fetch_translations(self, client):

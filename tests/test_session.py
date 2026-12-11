@@ -74,5 +74,37 @@ class Urls(unittest.TestCase):
                          "ws://ha.invalid:8123/api/websocket")
 
 
+class Answering(ha_client.HomeAssistant):
+    """Answers each command as soon as it is sent; an "error" fails."""
+
+    def __init__(self):
+        super().__init__("http://ha.invalid", authenticator=None)
+        self.sent = []
+
+    def _send(self, message, subscription=None):
+        message_id = len(self.sent) + 1
+        self.sent.append(message)
+        pending = ha_client._Pending()
+        if message["type"] == "error":
+            pending.error = ha_client.HomeAssistantError("refused")
+        else:
+            pending.result = message["n"]
+        pending.event.set()
+        self._pending[message_id] = pending
+        return message_id
+
+
+class SeveralAtOnce(unittest.TestCase):
+    def test_every_command_goes_out_and_the_answers_keep_their_order(self):
+        client = Answering()
+        results = client.command_many([("a", {"n": 1}), ("error", {"n": 2}),
+                                       ("b", {"n": 3})])
+        self.assertEqual([m["type"] for m in client.sent], ["a", "error", "b"])
+        self.assertEqual(results[0], 1)
+        self.assertIsInstance(results[1], ha_client.HomeAssistantError)
+        self.assertEqual(results[2], 3)
+        self.assertEqual(client._pending, {})
+
+
 if __name__ == "__main__":
     unittest.main()

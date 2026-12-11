@@ -139,6 +139,29 @@ class HomeAssistant:
         finally:
             self._pending.pop(message_id, None)
 
+    def command_many(self, commands):
+        """Send (type, payload) commands all at once and return their results
+        in order, waiting once rather than a round trip each. A command that
+        failed gives its error in place of a result."""
+        message_ids = []
+        try:
+            for type_, payload in commands:
+                message = dict(payload)
+                message["type"] = type_
+                message_ids.append(self._send(message))
+            deadline = time.monotonic() + _COMMAND_TIMEOUT
+            results = []
+            for message_id, (type_, _) in zip(message_ids, commands):
+                pending = self._pending[message_id]
+                if not pending.event.wait(max(0.0, deadline - time.monotonic())):
+                    results.append(HomeAssistantError("timeout waiting for '%s'" % type_))
+                else:
+                    results.append(pending.error or pending.result)
+            return results
+        finally:
+            for message_id in message_ids:
+                self._pending.pop(message_id, None)
+
     def subscribe(self, callback, type_="subscribe_events", **payload):
         """Subscribe and return the subscription id."""
         message = dict(payload)

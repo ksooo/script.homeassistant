@@ -231,13 +231,25 @@ class CameraStreams(unittest.TestCase):
                 if type_ == "get_states":
                     return [{"entity_id": "camera.a", "state": "idle", "attributes": {}},
                             {"entity_id": "light.a", "state": "on", "attributes": {}}]
-                if type_ == "camera/capabilities":
-                    return capabilities(payload["entity_id"])
                 if type_.endswith("_registry/list"):
                     return []
                 return {}
 
-        store.load(Client())
+            def command_many(self, commands):
+                # As the real client: an error stands in for its result.
+                results = []
+                for type_, payload in commands:
+                    self.asked.append(type_)
+                    try:
+                        results.append(capabilities(payload["entity_id"]))
+                    except Exception as error:
+                        results.append(error)
+                return results
+
+        client = Client()
+        client.asked = []
+        store.load(client)
+        self.assertEqual(client.asked, ["camera/capabilities"])
         return store.camera_streams
 
     def test_each_camera_is_asked_how_it_streams(self):
