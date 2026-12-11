@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="script.homeassistant"
        name="Home Assistant Dashboard"
-       version="1.16.1"
+       version="1.16.2"
        provider-name="Kai Sommerfeld">
   <requires>
     <import addon="xbmc.python" version="3.0.0"/>
@@ -20,9 +20,9 @@
     <description lang="en_GB">Brings the contents of the Home Assistant "Home" dashboard into Kodi: your favourites, the light, climate, security, maintenance, weather and energy summaries, and every area grouped by floor. States update live over the WebSocket API, and devices can be switched straight from the couch.</description>
     <summary lang="de_DE">Zeigt dein Home-Assistant-Dashboard in Kodi</summary>
     <description lang="de_DE">Bringt den Inhalt des Home-Assistant-Dashboards „Home" nach Kodi: deine Favoriten, die Übersichten für Licht, Klima, Sicherheit, Wartung, Wetter und Energie sowie alle Räume nach Etagen gruppiert. Die Zustände aktualisieren sich live über die WebSocket-API, und Geräte lassen sich direkt vom Sofa aus schalten.</description>
-    <news>v1.16.1
-- Fixed: closing a camera's live picture or the dashboard could bring up an error message
-- Entities of more integrations show their icons, among them the Aqara FP400, HP printers, the backup manager and statistics
+    <news>v1.16.2
+- The dashboard opens noticeably faster, most of all when Home Assistant is reached over Home Assistant Cloud
+- Fixed: some entities carried a name of their integration's, such as "EG: WZ: Stehlampe Couch", where Home Assistant names them after their device
 </news>
     <assets>
       <icon>resources/icon.png</icon>
