@@ -9,6 +9,7 @@ account-lock
 account-lock-open
 account-lock-open-outline
 account-lock-outline
+account-multiple
 account-off
 account-plus
 account-switch
@@ -27,6 +28,7 @@ alarm-panel
 alarm-panel-outline
 alert
 alert-circle
+alert-circle-check-outline
 alert-circle-outline
 alert-octagon
 alert-outline
@@ -71,8 +73,10 @@ axis-x-arrow-lock
 axis-x-y-arrow-lock
 axis-y-arrow-lock
 axis-z-arrow-lock
+axis-z-rotate-clockwise
 baby-face-outline
 backspace-outline
+backup-restore
 balcony
 bathtub
 bathtub-outline
@@ -174,6 +178,7 @@ bed-single
 bed-single-outline
 bell
 bell-alert
+bell-alert-outline
 bell-cancel
 bell-off
 bell-outline
@@ -219,6 +224,7 @@ bullhorn
 bunk-bed
 bunk-bed-outline
 cabin-a-frame
+calculator
 calendar
 calendar-clock
 calendar-lock
@@ -346,8 +352,10 @@ coffee-maker
 coffee-maker-check
 coffee-maker-check-outline
 coffee-maker-outline
+cog-play
 cog-transfer
 connection
+content-copy
 cookie-lock
 cookie-lock-outline
 counter
@@ -369,10 +377,13 @@ current-dc
 curtains
 curtains-closed
 database
+database-export
+database-import
 database-lock
 database-lock-outline
 database-minus
 database-plus
+database-sync
 delete
 delete-clock
 delete-empty
@@ -443,6 +454,7 @@ faucet
 faucet-variant
 fence
 fence-electric
+file-document-multiple
 file-lock
 file-lock-open
 file-lock-open-outline
@@ -817,6 +829,7 @@ moon-waning-crescent
 moon-waning-gibbous
 moon-waxing-crescent
 moon-waxing-gibbous
+motion
 motion-sensor
 motion-sensor-off
 motorbike
@@ -962,6 +975,7 @@ run
 run-fast
 satellite-uplink
 scale-bathroom
+scanner
 scent
 scent-off
 school-outline
@@ -969,6 +983,7 @@ screen-rotation-lock
 script-text
 seat
 seat-outline
+selection-drag
 send-lock
 send-lock-outline
 set-top-box
@@ -1110,6 +1125,7 @@ thermostat
 thermostat-auto
 thermostat-box
 thermostat-box-auto
+timer-edit
 timer-lock
 timer-lock-open
 timer-lock-open-outline
@@ -1156,6 +1172,7 @@ valve
 valve-closed
 valve-open
 vanity-light
+vector-square
 vibrate
 video
 video-image
